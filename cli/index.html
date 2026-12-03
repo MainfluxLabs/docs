@@ -415,6 +415,7 @@ Flags:
   -o, --offset uint           Offset query parameter
       --protocol string       Protocol query parameter
   -r, --raw                   Enables raw output mode for easier parsing of output
+      --rules-url string      Rules service URL (default &quot;http://localhost/svcrules&quot;)
       --senml-name string     SenML name filter
       --senml-value float     SenML numeric value filter
       --string-value string   SenML string value filter
@@ -772,7 +773,7 @@ mainfluxlabs-cli messages restore backup.json &lt;user_token&gt;
 <pre><code class="language-bash">mainfluxlabs-cli keys retrieve &lt;key_id&gt; &lt;user_token&gt;
 </code></pre>
 <h2 id="benchmark">Benchmark<a class="headerlink" href="#benchmark" title="Permanent link">#</a></h2>
-<p>Provision orgs, groups, transformer profiles, and things, then publish backfilled JSON messages over the HTTP adapter to load-test ingestion and storage.</p>
+<p>Provision orgs, groups, transformer profiles, things, and rules, then publish backfilled JSON messages over HTTP, MQTT, MQTT over WebSocket, and CoAP to load-test ingestion, storage, and rule processing.</p>
 <h3 id="run-a-benchmark">Run a benchmark<a class="headerlink" href="#run-a-benchmark" title="Permanent link">#</a></h3>
 <pre><code class="language-bash">mainfluxlabs-cli benchmark &lt;username&gt; &lt;password&gt;
 </code></pre>
@@ -818,7 +819,7 @@ mainfluxlabs-cli messages restore backup.json &lt;user_token&gt;
 <tr>
 <td><code>--batch</code></td>
 <td><code>100</code></td>
-<td>Maximum number of messages per HTTP request</td>
+<td>Maximum number of messages per request</td>
 </tr>
 <tr>
 <td><code>--backfill-days</code></td>
@@ -830,11 +831,60 @@ mainfluxlabs-cli messages restore backup.json &lt;user_token&gt;
 <td><code>false</code></td>
 <td>Authenticate a random half of the things over mutual TLS</td>
 </tr>
+<tr>
+<td><code>--rules</code></td>
+<td><code>70</code></td>
+<td>Percentage of things that are assigned rules with an alarm action</td>
+</tr>
+<tr>
+<td><code>--rules-per-thing</code></td>
+<td><code>1</code></td>
+<td>Number of rules with distinct conditions that each selected thing is assigned</td>
+</tr>
+<tr>
+<td><code>--scripts</code></td>
+<td><code>10</code></td>
+<td>Percentage of rules whose condition is a Lua script</td>
+</tr>
+<tr>
+<td><code>--mqtt</code></td>
+<td><code>25</code></td>
+<td>Percentage of things that publish over MQTT instead of HTTP</td>
+</tr>
+<tr>
+<td><code>--mqtt-url</code></td>
+<td><code>""</code></td>
+<td>MQTT broker URL, derived from the HTTP adapter URL when empty</td>
+</tr>
+<tr>
+<td><code>--ws</code></td>
+<td><code>25</code></td>
+<td>Percentage of things that publish over MQTT over WebSocket instead of HTTP</td>
+</tr>
+<tr>
+<td><code>--ws-url</code></td>
+<td><code>""</code></td>
+<td>MQTT over WebSocket URL, derived from the HTTP adapter URL when empty</td>
+</tr>
+<tr>
+<td><code>--coap</code></td>
+<td><code>25</code></td>
+<td>Percentage of things that publish over CoAP instead of HTTP</td>
+</tr>
+<tr>
+<td><code>--coap-url</code></td>
+<td><code>""</code></td>
+<td>CoAP adapter URL, derived from the HTTP adapter URL when empty</td>
+</tr>
 </tbody>
 </table>
 <p>Each request carries a random number of messages between 1 and <code>--batch</code>, sent as a JSON object for a single message and as a JSON array otherwise. The sustained ingestion rate is bounded by the database insert rate, so <code>--rate</code> should be set to that rate to prevent the message broker buffer from overflowing.</p>
 <p>With <code>--mtls</code>, the selected things obtain client certificates from the certs service and publish over HTTPS without the <code>Authorization</code> header, so the deployment must verify client certificates and still accept the header from the remaining things.</p>
-<p>The results report the requests and messages per authentication type and the failed requests per cause.</p>
+<p>With <code>--mqtt</code>, <code>--ws</code> and <code>--coap</code>, whose sum must not exceed 100, the selected things that do not use mutual TLS publish over the given protocol, and the remaining things publish over HTTP. Each request is published to a random subtopic out of <code>telemetry</code>, <code>status</code>, <code>events</code> and <code>sensors/environment</code>, or without a subtopic. HTTP publishes to the <code>/messages/&lt;subtopic&gt;</code> path, and MQTT, MQTT over WebSocket and CoAP publish to the <code>things/&lt;thing_id&gt;/messages/&lt;subtopic&gt;</code> topic or path.</p>
+<p>Over MQTT and MQTT over WebSocket, each request is one QoS 1 message, authenticated with the <code>internal</code> or <code>external</code> username and the thing key as the password. The default broker URL uses port 1883 over TCP, or port 8883 over TLS when the HTTP adapter URL uses HTTPS, and the default WebSocket URL is the <code>/mqtt</code> path of the HTTP adapter host over <code>ws</code> or <code>wss</code>.</p>
+<p>Over CoAP, each request is one confirmable POST request. The default CoAP URL uses port 5683 with the thing key in the <code>auth</code> and <code>type</code> queries, or port 5684 over DTLS when the HTTP adapter URL uses HTTPS, with the thing ID as the PSK identity and the pre-shared key derived from the internal thing key.</p>
+<p>With <code>--rules</code>, the selected things are assigned <code>--rules-per-thing</code> rules with an alarm action, each with a distinct condition out of <code>temperature &gt; 30</code>, <code>humidity &gt; 80</code>, <code>pressure &gt; 1030</code>, <code>voltage &lt; 3.1 OR current &gt; 1.8</code> and <code>battery &lt; 10 AND rssi &lt; -90</code>. With <code>--scripts</code>, part of these rules use a Lua script condition on the <code>co2</code> field instead. The profiles of every thing route messages to the rules service when <code>--rules</code> is greater than 0.</p>
+<p>The results report the rules per condition type, the requests and messages per authentication type and per protocol, and the failed requests per cause.</p>
               
             </div>
           </div><footer>

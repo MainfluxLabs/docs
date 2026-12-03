@@ -2164,6 +2164,7 @@ Content-Type: application/json
 Date: Fri, 14 Jul 2023 14:10:00 GMT
 Content-Length: 0
 </code></pre>
+<p>The request fails with <code>409 Conflict</code> when the invite is not pending.</p>
 <h3 id="decline-org-invite">Decline Org Invite<a class="headerlink" href="#decline-org-invite" title="Permanent link">#</a></h3>
 <p>The invitee declines the invitation.</p>
 <blockquote>
@@ -2176,6 +2177,7 @@ Content-Length: 0
 Content-Type: application/json
 Date: Fri, 14 Jul 2023 14:11:00 GMT
 </code></pre>
+<p>The request fails with <code>409 Conflict</code> when the invite is not pending.</p>
 <h3 id="revoke-org-invite">Revoke Org Invite<a class="headerlink" href="#revoke-org-invite" title="Permanent link">#</a></h3>
 <p>The inviter cancels a pending invitation. Only the user who created the invite can revoke it.</p>
 <blockquote>
@@ -2188,6 +2190,7 @@ Date: Fri, 14 Jul 2023 14:11:00 GMT
 Content-Type: application/json
 Date: Fri, 14 Jul 2023 14:12:00 GMT
 </code></pre>
+<p>The request fails with <code>409 Conflict</code> when the invite is not pending.</p>
 <h3 id="list-invites-received-by-user">List Invites Received by User<a class="headerlink" href="#list-invites-received-by-user" title="Permanent link">#</a></h3>
 <p>Returns a paginated list of invitations received by the specified user (as invitee).</p>
 <blockquote>
@@ -2269,6 +2272,7 @@ Content-Type: application/json
 <p>Response:</p>
 <pre><code class="language-bash">HTTP/1.1 204 No Content
 </code></pre>
+<p>The request fails with <code>409 Conflict</code> when the invite is not pending.</p>
 <h3 id="register-via-platform-invite">Register via Platform Invite<a class="headerlink" href="#register-via-platform-invite" title="Permanent link">#</a></h3>
 <p>Completes registration for a user who received a Platform Invite. The submitted email must match the invite.</p>
 <blockquote>
