@@ -2327,6 +2327,8 @@ Date: Fri, 14 Jul 2023 14:10:00 GMT
 Content-Length: 0
 ```
 
+The request fails with `409 Conflict` when the invite is not pending.
+
 ### Decline Org Invite
 
 The invitee declines the invitation.
@@ -2345,6 +2347,8 @@ Content-Type: application/json
 Date: Fri, 14 Jul 2023 14:11:00 GMT
 ```
 
+The request fails with `409 Conflict` when the invite is not pending.
+
 ### Revoke Org Invite
 
 The inviter cancels a pending invitation. Only the user who created the invite can revoke it.
@@ -2362,6 +2366,8 @@ HTTP/1.1 204 No Content
 Content-Type: application/json
 Date: Fri, 14 Jul 2023 14:12:00 GMT
 ```
+
+The request fails with `409 Conflict` when the invite is not pending.
 
 ### List Invites Received by User
 
@@ -2480,6 +2486,8 @@ Response:
 ```bash
 HTTP/1.1 204 No Content
 ```
+
+The request fails with `409 Conflict` when the invite is not pending.
 
 ### Register via Platform Invite
 
