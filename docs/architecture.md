@@ -18,6 +18,7 @@ Mainflux IoT platform is comprised of the following services:
 | [rules](https://github.com/MainfluxLabs/mainflux/tree/master/rules)                                  | Evaluates threshold rules and Lua scripts against incoming device messages     |
 | [pyscripts](https://github.com/MainfluxLabs/mainflux/tree/master/pyscripts)                          | Stores Python scripts per group and runs them on demand in a sandbox           |
 | [alarms](https://github.com/MainfluxLabs/mainflux/tree/master/consumers/alarms)                      | Persists alarms triggered by rule actions to PostgreSQL                        |
+| [commands](https://github.com/MainfluxLabs/mainflux/tree/master/consumers/commands)                  | Persists commands sent to things and groups to PostgreSQL                      |
 | [downlinks](https://github.com/MainfluxLabs/mainflux/tree/master/downlinks)                          | Manages scheduled outbound HTTP requests (downlinks) for things and groups     |
 | [shadows](https://github.com/MainfluxLabs/mainflux/tree/master/shadows)                              | Maintains a persisted desired/reported state record (shadow) for each thing    |
 | [webhooks](https://github.com/MainfluxLabs/mainflux/tree/master/webhooks)                            | Forwards device messages to external HTTP endpoints                            |
