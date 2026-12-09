@@ -19,7 +19,7 @@ Each alarm record contains the following fields:
 
 ## Querying alarms
 
-Alarms can be queried by thing, group, or organization. All list endpoints support `offset` and `limit` pagination query parameters (maximum 200 per page), `order` (`id`, `created`, `level`, `status`), `dir` (`asc`/`desc`), and the `level`, `status`, `protocol`, `subtopic`, `from` and `to` (Unix nanoseconds) filters.
+Alarms can be queried by thing, group, or organization. All list endpoints support `offset` and `limit` pagination query parameters (maximum 200 per page), `order` (`id`, `created`, `level`, `status`), `dir` (`asc`/`desc`), and the `level`, `status`, `protocol`, `subtopic`, `from` and `to` (Unix nanoseconds) filters. The `level` filter accepts one or more comma-separated levels, such as `level=4,5`.
 
 ```bash
 # List alarms for a thing
