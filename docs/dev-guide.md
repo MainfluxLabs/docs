@@ -263,14 +263,20 @@ Each service publishes its events to its own stream:
 - `webhooks` to `mainflux.webhooks`,
 - `smtp-notifier` to `mainflux.smtp-notifier` and `smpp-notifier` to `mainflux.smpp-notifier`,
 - `downlinks` to `mainflux.downlinks`,
-- `modbus` to `mainflux.modbus`.
+- `modbus` to `mainflux.modbus`,
+- `rules` to `mainflux.rules`,
+- `alarms` to `mainflux.alarms`,
+- `shadows` to `mainflux.shadows`,
+- `filestore` to `mainflux.filestore`,
+- `ota` to `mainflux.ota`.
 
 Besides the operation-specific fields described below, every event carries the following fields:
 
 - `operation` - the operation that produced the event,
 - `occurred_at` - the time of the operation in RFC 3339 format,
 - `evt_org_id` and `evt_group_id` - the org and the group to which the event belongs, empty when not applicable,
-- `jwt_identity_user_id` and `jwt_identity_user_email` - the user who performed the operation, present only for user-initiated operations.
+- `jwt_identity_user_id` and `jwt_identity_user_email` - the user who performed the operation, present only for user-initiated operations,
+- `jwt_identity_impersonator_id` and `jwt_identity_impersonator_email` - the platform owner or admin who [impersonated](api.md#impersonate-user) that user, present only for operations performed in an impersonated session.
 
 Events never carry secrets such as keys, passwords or tokens.
 
@@ -508,3 +514,63 @@ The `operation` field can have one of the following values:
 - `modbus_client.create` for creating a Modbus client, including from an uploaded file, carrying its `thing_id`, `name` and `metadata`,
 - `modbus_client.update` for updating a Modbus client, carrying its `name` and `metadata`,
 - `modbus_client.remove` for removing a Modbus client.
+
+### Rules Service
+
+For every operation that changes state, the `rules` service publishes an event to the Redis Stream called `mainflux.rules`.
+Every event carries the rule, script or rule run `id` and belongs to its org and group.
+Events never carry rule conditions and actions or script source code.
+The `operation` field can have one of the following values:
+
+- `rule.create` for creating a rule, carrying its `name`, `description` and `thing_ids` (comma-separated, only when things are assigned),
+- `rule.update` for updating a rule, carrying its `name` and `description`,
+- `rule.assign_things` for assigning things to a rule, carrying their `thing_ids`,
+- `rule.unassign_things` for unassigning things from a rule, carrying the `thing_ids` that were actually unassigned,
+- `rule.remove` for removing a rule,
+- `script.create` for creating a Lua script, carrying its `name` and `description`,
+- `script.update` for updating a Lua script, carrying its `name` and `description`,
+- `script.remove` for removing a Lua script,
+- `rule_run.remove` for removing a rule run.
+
+### Alarms Service
+
+For every operation that changes state, the `alarms` service publishes an event to the Redis Stream called `mainflux.alarms`.
+Every event carries the alarm `id` and belongs to the alarm's org and group.
+The `operation` field can have one of the following values:
+
+- `alarm.update_status` for changing an alarm's status, carrying the new `status` (`active`, `noted` or `cleared`),
+- `alarm.remove` for removing an alarm.
+
+### Shadows Service
+
+For every operation that changes state, the `shadows` service publishes an event to the Redis Stream called `mainflux.shadows`.
+Every event carries the `thing_id` and belongs to the thing's org and group.
+The `operation` field can have one of the following values:
+
+- `shadow.update_desired_state` for updating a thing's desired state, carrying the resulting desired state as `desired` (JSON),
+- `shadow.remove` for removing a thing's shadow.
+
+### Filestore Service
+
+For every operation that changes state, the `filestore` service publishes an event to the Redis Stream called `mainflux.filestore`.
+Every event carries the file `name`, `class` and `format`.
+Thing file events also carry the `thing_id`, belong to the thing's org and group, and have no actor, since things authenticate with their key.
+Group file events belong to the group and its org.
+The `operation` field can have one of the following values:
+
+- `thing_file.create` for saving a thing file, carrying its `metadata`,
+- `thing_file.update` for updating a thing file's metadata, carrying its `metadata`,
+- `thing_file.remove` for removing a thing file,
+- `group_file.create` for uploading a group file, carrying its `metadata`,
+- `group_file.update` for updating a group file's metadata, carrying its `metadata`,
+- `group_file.remove` for removing a group file.
+
+### OTA Service
+
+For every operation that changes state, the `ota` service publishes an event to the Redis Stream called `mainflux.ota`.
+Every event carries the OTA update `id` and belongs to the update's org and group.
+The `operation` field can have one of the following values:
+
+- `ota_update.create` for creating an OTA update, carrying its `file_name`, `version` and target `thing_ids` (comma-separated),
+- `ota_update.retry_failed` for sending the update again to the things where it failed, carrying their `thing_ids`,
+- `ota_update.remove` for removing an OTA update.
