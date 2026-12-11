@@ -229,6 +229,8 @@ curl -s -S -i -X POST \
   -d '{"command":"set_threshold","params":{"value":80}}'
 ```
 
+Every sent command is stored by the [Commands](commands.md) service, which lists the commands sent to a thing or a group.
+
 _For more information about the HTTP messaging service API, please check out the [API documentation](https://mainfluxlabs.github.io/docs/swagger/)._
 
 ## MQTT
