@@ -169,16 +169,15 @@ Example subtopic publish/subscribe for bedroom temperature would be `/messages/b
 
 Subtopics are generic and multilevel. You can use almost any suffix with any depth.
 
-Topics with subtopics are propagated to NATS broker in the following format `<format>.messages.<optional_subtopic>`.
-The `format` prefix is included in the topic which is obtained from the `content_type` field specified in the `transformer` part of the `config` structure in the Profile.
-The prefix value can be set to `json` or `senml`.
+Messages are published to the NATS broker on the subject `things.<thing_id>.messages.<optional_subtopic>`, where `<thing_id>` is the ID of the publishing thing, or of the recipient for a `things/<thing_id>/messages` topic.
 
-Our example topic `/messages/bedroom/temperature` with `content_type` defined as `application/senml+json` will be translated to appropriate NATS topic `senml.messages.bedroom.temperature`.
+Our example `/messages/bedroom/temperature` sent over HTTP or WS is published on `things.<thing_id>.messages.bedroom.temperature`.
 
 You can use multilevel subtopics, that have multiple parts. These parts are separated by `.` or `/` separators.
 When you use combination of these two, have in mind that behind the scene, `/` separator will be replaced with `.`.
 Every empty part of subtopic will be removed. What this means is that subtopic `a///b` is equivalent to `a/b`.
 When you want to subscribe, you can use NATS wildcards `*` and `>`. A subtopic part can be `*` or `>`, but a part that combines a wildcard with other characters is invalid. For example, `a.b*c.d` is invalid, while `a.b.*.c.d` is valid.
+Wildcards match only within the subscribing thing's own subjects: a WS connection to `/messages/>` receives all of the thing's own messages, not those of other things.
 
 **Note:** When using MQTT, it's recommended that you use standard MQTT wildcards `+` and `#`.
 
