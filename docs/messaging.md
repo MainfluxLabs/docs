@@ -134,6 +134,76 @@ For the previous example, we can filter the extracted payload and save only the 
 
 If the `data_filters` and `data_field` fields are empty, the whole payload will be used.
 
+### Coordinates
+
+The `transformer` can read the device position from the payload and store it with the message as `lat` and `lon`. The readers return these fields and can filter messages by area (see [Area filter](storage.md#area-filter)). Rules can check the position against an area (see [Geofence conditions](rules.md#geofence-conditions)).
+
+| Field           | Description                                                                                  |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| `lat_field`     | JSON field name or SenML record name containing the latitude; set together with `lon_field`  |
+| `lon_field`     | JSON field name or SenML record name containing the longitude; set together with `lat_field` |
+| `lat_lon_field` | JSON field name or SenML record name containing a `"latitude,longitude"` string              |
+
+Use either `lat_field` and `lon_field`, or `lat_lon_field`. A profile with only one of `lat_field` and `lon_field`, or with `lat_lon_field` together with either of them, is rejected.
+
+Coordinates are numbers or numeric strings. Latitude ranges from -90 to 90 and longitude from -180 to 180. Values after the longitude in a `lat_lon_field` string, such as altitude, are ignored. A message with missing, invalid or out-of-range coordinates is stored without a position.
+
+For JSON, the fields are dot-separated paths, like `data_field`. They are read from each message after `data_field` extraction and before `data_filters`, so the coordinate fields do not have to be listed in `data_filters`. For an array on the path, the first item is used.
+
+```json
+{
+  "config": {
+    "content_type": "application/json",
+    "transformer": {
+      "time_field": "t",
+      "time_format": "unix",
+      "time_location": "UTC",
+      "lat_field": "gps.lat",
+      "lon_field": "gps.lon"
+    }
+  }
+}
+```
+
+Received payload:
+
+```json
+{
+  "t": 1735059355,
+  "temperature": 20,
+  "gps": {
+    "lat": 45.2671,
+    "lon": 19.8335
+  }
+}
+```
+
+The message is stored with `"lat": 45.2671` and `"lon": 19.8335`.
+
+For SenML, the fields are full record names, with the base name (`bn`) included. The value is read from `v` or `vs`. Latitude and longitude records with the same time form one position, which is stored with every record of that time.
+
+```json
+{
+  "config": {
+    "content_type": "application/senml+json",
+    "transformer": {
+      "lat_lon_field": "dev1:position"
+    }
+  }
+}
+```
+
+Received payload:
+
+```json
+[
+  {"bn": "dev1:", "bt": 1735059355, "n": "temperature", "u": "Cel", "v": 20},
+  {"n": "position", "vs": "45.2671,19.8335"}
+]
+```
+
+Both records are stored with `"lat": 45.2671` and `"lon": 19.8335`.
+
 ## Dispatcher Flags
 
 In addition to `content_type` and `transformer`, the profile `config` accepts three boolean dispatcher flags that control where an incoming message is routed once it's received:
