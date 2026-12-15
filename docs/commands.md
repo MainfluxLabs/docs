@@ -30,7 +30,7 @@ The payload is returned in a form JSON carries without changing it, and `payload
 
 | `payload_encoding` | `payload`                                                   |
 | ------------------ | ----------------------------------------------------------- |
-| `json`             | JSON payload, returned as JSON                              |
+| `json`             | UTF-8 JSON payload, returned as JSON                        |
 | `text`             | Other UTF-8 payload, returned as a string                   |
 | `base64`           | Any other payload, such as raw device bytes, base64-encoded |
 
