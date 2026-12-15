@@ -169,7 +169,7 @@ Example subtopic publish/subscribe for bedroom temperature would be `/messages/b
 
 Subtopics are generic and multilevel. You can use almost any suffix with any depth.
 
-Messages are published to the NATS broker on the subject `things.<thing_id>.messages.<optional_subtopic>`, where `<thing_id>` is the ID of the publishing thing, or of the recipient for a `things/<thing_id>/messages` topic.
+Messages are published to the NATS broker on the subject `things.<thing_id>.messages.<optional_subtopic>`, where `<thing_id>` is the ID of the publishing thing.
 
 Our example `/messages/bedroom/temperature` sent over HTTP or WS is published on `things.<thing_id>.messages.bedroom.temperature`.
 
