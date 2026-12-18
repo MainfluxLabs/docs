@@ -2371,7 +2371,7 @@ The request fails with `409 Conflict` when the invite is not pending.
 
 ### List Invites Received by User
 
-Returns a paginated list of invitations received by the specified user (as invitee).
+Returns a paginated list of invitations received by the specified user (as invitee). The endpoint accepts `limit`, `offset`, `order`, `dir`, `state`, and `email` (partial match on the inviter email) query parameters.
 
 > Must-have: `user_token`, `user_id`
 
@@ -2392,7 +2392,7 @@ Content-Length: 350
 
 ### List Invites Sent by User
 
-Returns a paginated list of invitations sent by the specified user (as inviter).
+Returns a paginated list of invitations sent by the specified user (as inviter). The endpoint accepts `limit`, `offset`, `order`, `dir`, `state`, and `email` (partial match on the invitee email) query parameters.
 
 > Must-have: `user_token`, `user_id`
 
@@ -2435,6 +2435,8 @@ Location: /invites/a1b2c3d4-e5f6-7890-abcd-ef1234567890
 
 ### List Platform Invites
 
+Get all platform invites. The endpoint accepts `limit`, `offset`, `order`, `dir`, `state`, and `email` (partial match on the invitee email) query parameters.
+
 > Must-have: `user_token`
 
 ```bash
@@ -2473,7 +2475,7 @@ The `org_invite` field is omitted when the Platform Invite has no org component.
 
 ### Revoke Platform Invite
 
-Cancels a pending Platform Invite. Requires admin privileges.
+Cancels a pending Platform Invite, together with its Org Invite if it has one. Requires admin privileges.
 
 > Must-have: `user_token`, `invite_id`
 
