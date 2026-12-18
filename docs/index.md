@@ -27,6 +27,7 @@ Every incoming message can be stored for querying, evaluated by rules that raise
 
 - [Provisioning](api.md#things) — organizations, groups, profiles and things managed through the HTTP API.
 - [Shadows](shadows.md) — reported and desired state of each thing, readable and settable while the thing is offline.
+- [Commands](commands.md) — history of the commands sent to each thing and group, with their sender.
 - [OTA](ota.md) — over-the-air firmware rollout to things, with per-thing progress reporting.
 
 ### Data
