@@ -254,15 +254,31 @@ which will properly configure and run all microservices.
 ## Events
 
 Mainflux uses [Redis Streams](https://redis.io/topics/streams-intro) as an event log for event sourcing.
-The `things` service publishes events to the `mainflux.things` stream, and the `auth` service publishes
-events to the `mainflux.auth` stream.
+Each service publishes its events to its own stream:
+
+- `things` to `mainflux.things`,
+- `auth` to `mainflux.auth`,
+- `users` to `mainflux.users`,
+- `certs` to `mainflux.certs`,
+- `webhooks` to `mainflux.webhooks`,
+- `smtp-notifier` to `mainflux.smtp-notifier` and `smpp-notifier` to `mainflux.smpp-notifier`,
+- `downlinks` to `mainflux.downlinks`,
+- `modbus` to `mainflux.modbus`,
+- `rules` to `mainflux.rules`,
+- `alarms` to `mainflux.alarms`,
+- `shadows` to `mainflux.shadows`,
+- `filestore` to `mainflux.filestore`,
+- `ota` to `mainflux.ota`.
 
 Besides the operation-specific fields described below, every event carries the following fields:
 
 - `operation` - the operation that produced the event,
 - `occurred_at` - the time of the operation in RFC 3339 format,
 - `evt_org_id` and `evt_group_id` - the org and the group to which the event belongs, empty when not applicable,
-- `jwt_identity_user_id` and `jwt_identity_user_email` - the user who performed the operation, present only for user-initiated operations.
+- `jwt_identity_user_id` and `jwt_identity_user_email` - the user who performed the operation, present only for user-initiated operations,
+- `jwt_identity_impersonator_id` and `jwt_identity_impersonator_email` - the platform owner or admin who [impersonated](api.md#impersonate-user) that user, present only for operations performed in an impersonated session.
+
+Events never carry secrets such as keys, passwords or tokens.
 
 ### Things Service
 
@@ -274,13 +290,19 @@ field that can have one of the following values:
 - `thing.create` for thing creation,
 - `thing.update` for thing update,
 - `thing.update_group_and_profile` for thing group and profile reassignment,
+- `thing.update_metadata` for merging keys into thing metadata,
+- `thing.update_external_key` for setting a thing external key (the key itself is not included),
+- `thing.remove_external_key` for thing external key removal,
 - `thing.remove` for thing removal,
 - `profile.create` for profile creation,
 - `profile.update` for profile update,
 - `profile.remove` for profile removal,
-- `group.remove` for group removal.
-
-The `auth` service publishes `org.create` and `org.remove` events.
+- `group.create` for group creation,
+- `group.update` for group update,
+- `group.remove` for group removal,
+- `group_membership.create` for adding a member to a group,
+- `group_membership.update` for changing a group member's role,
+- `group_membership.remove` for removing a member from a group.
 
 By fetching and processing these events you can reconstruct `things` service state.
 If you store some of your custom data in `metadata` field, this is the perfect
@@ -400,3 +422,155 @@ publish new `remove` event. This event will have the following format:
 **Note:** Every one of these events will omit fields that were not used or are not
 relevant for specific operation. Also, field ordering is not guaranteed, so DO NOT
 rely on it.
+
+### Auth Service
+
+For every operation that changes state, the `auth` service publishes an event to the Redis Stream called `mainflux.auth`.
+The `operation` field can have one of the following values:
+
+- `org.create` for org creation,
+- `org.update` for org update,
+- `org.remove` for org removal,
+- `org_membership.create` for adding a member to an org,
+- `org_membership.update` for changing an org member's role,
+- `org_membership.remove` for removing a member from an org,
+- `org_invite.create` for inviting a user to an org,
+- `org_invite.revoke` for revoking an org invite,
+- `org_invite.accept` for accepting an org invite,
+- `org_invite.decline` for declining an org invite,
+- `api_key.issue` for issuing an API key (the key secret is not included),
+- `api_key.revoke` for revoking an API key,
+- `session.logout_all` for ending all of a user's sessions,
+- `user.login` for starting a session (the user is the actor),
+- `user.impersonate` for starting an impersonated session.
+
+### Users Service
+
+For every operation that changes state, the `users` service publishes an event to the Redis Stream called `mainflux.users`.
+The `operation` field can have one of the following values:
+
+- `user.register` for registering a user, including through Google, GitHub or OIDC sign-in; for self-registration, registration by invite and sign-in the new user is the actor,
+- `user.login_fail` for a login attempt with invalid credentials, carrying the attempted e-mail and no actor,
+- `user.update` for user metadata update,
+- `user.change_password` for changing a password, by the user or by a platform owner or admin for another user,
+- `user.reset_password` for setting a new password through password recovery (the user is the actor),
+- `user.enable` for enabling a user,
+- `user.disable` for disabling a user,
+- `user.assign_admin_role` for assigning the platform admin role,
+- `user.unassign_admin_role` for removing the platform admin role,
+- `platform_invite.create` for inviting a person to register on the platform; its org invite is recorded by auth as `org_invite.create`,
+- `platform_invite.revoke` for revoking a platform invite.
+
+### Certs Service
+
+For every operation that changes state, the `certs` service publishes an event to the Redis Stream called `mainflux.certs`.
+Every event carries the certificate `serial` and the `thing_id`, and belongs to the thing's org and group.
+The `operation` field can have one of the following values:
+
+- `cert.issue` for issuing a certificate for a thing,
+- `cert.rotate` for replacing a thing's certificate with a newly issued one, carrying the replaced certificate as `revoked_serial`,
+- `cert.revoke` for revoking a certificate,
+- `cert.renew` for renewing an expiring certificate, carrying the replaced certificate as `revoked_serial`; automatic renewals have no actor.
+
+### Webhooks Service
+
+For every operation that changes state, the `webhooks` service publishes an event to the Redis Stream called `mainflux.webhooks`.
+Every event carries the webhook `id` and belongs to the org and group of the webhook's thing.
+Events never carry the webhook URL or headers, which may hold credentials.
+The `operation` field can have one of the following values:
+
+- `webhook.create` for creating a webhook, carrying its `thing_id`, `name` and `metadata`,
+- `webhook.update` for updating a webhook, carrying its `name` and `metadata`,
+- `webhook.remove` for removing a webhook.
+
+### Notifiers Services
+
+For every operation that changes state, the `smtp-notifier` service publishes an event to the Redis Stream called
+`mainflux.smtp-notifier`, and the `smpp-notifier` service to `mainflux.smpp-notifier`.
+Every event carries the notifier `id` and belongs to the notifier's org and group.
+The `operation` field can have one of the following values:
+
+- `notifier.create` for creating a notifier, carrying its `name`, `contacts` (comma-separated) and `metadata`,
+- `notifier.update` for updating a notifier, carrying its `name`, `contacts` and `metadata`,
+- `notifier.remove` for removing a notifier.
+
+### Downlinks Service
+
+For every operation that changes state, the `downlinks` service publishes an event to the Redis Stream called `mainflux.downlinks`.
+Every event carries the downlink `id` and belongs to the org and group of the downlink's thing.
+Events never carry the downlink URL, headers or payload, which may hold credentials.
+The `operation` field can have one of the following values:
+
+- `downlink.create` for creating a downlink, carrying its `thing_id`, `name` and `metadata`,
+- `downlink.update` for updating a downlink, carrying its `name` and `metadata`,
+- `downlink.remove` for removing a downlink.
+
+### Modbus Service
+
+For every operation that changes state, the `modbus` service publishes an event to the Redis Stream called `mainflux.modbus`.
+Every event carries the Modbus client `id` and belongs to the org and group of the client's thing.
+The `operation` field can have one of the following values:
+
+- `modbus_client.create` for creating a Modbus client, including from an uploaded file, carrying its `thing_id`, `name` and `metadata`,
+- `modbus_client.update` for updating a Modbus client, carrying its `name` and `metadata`,
+- `modbus_client.remove` for removing a Modbus client.
+
+### Rules Service
+
+For every operation that changes state, the `rules` service publishes an event to the Redis Stream called `mainflux.rules`.
+Every event carries the rule, script or rule run `id` and belongs to its org and group.
+Events never carry rule conditions and actions or script source code.
+The `operation` field can have one of the following values:
+
+- `rule.create` for creating a rule, carrying its `name`, `description` and `thing_ids` (comma-separated, only when things are assigned),
+- `rule.update` for updating a rule, carrying its `name` and `description`,
+- `rule.assign_things` for assigning things to a rule, carrying their `thing_ids`,
+- `rule.unassign_things` for unassigning things from a rule, carrying the `thing_ids` that were actually unassigned,
+- `rule.remove` for removing a rule,
+- `script.create` for creating a Lua script, carrying its `name` and `description`,
+- `script.update` for updating a Lua script, carrying its `name` and `description`,
+- `script.remove` for removing a Lua script,
+- `rule_run.remove` for removing a rule run.
+
+### Alarms Service
+
+For every operation that changes state, the `alarms` service publishes an event to the Redis Stream called `mainflux.alarms`.
+Every event carries the alarm `id` and belongs to the alarm's org and group.
+The `operation` field can have one of the following values:
+
+- `alarm.update_status` for changing an alarm's status, carrying the new `status` (`active`, `noted` or `cleared`),
+- `alarm.remove` for removing an alarm.
+
+### Shadows Service
+
+For every operation that changes state, the `shadows` service publishes an event to the Redis Stream called `mainflux.shadows`.
+Every event carries the `thing_id` and belongs to the thing's org and group.
+The `operation` field can have one of the following values:
+
+- `shadow.update_desired_state` for updating a thing's desired state, carrying the resulting desired state as `desired` (JSON),
+- `shadow.remove` for removing a thing's shadow.
+
+### Filestore Service
+
+For every operation that changes state, the `filestore` service publishes an event to the Redis Stream called `mainflux.filestore`.
+Every event carries the file `name`, `class` and `format`.
+Thing file events also carry the `thing_id`, belong to the thing's org and group, and have no actor, since things authenticate with their key.
+Group file events belong to the group and its org.
+The `operation` field can have one of the following values:
+
+- `thing_file.create` for saving a thing file, carrying its `metadata`,
+- `thing_file.update` for updating a thing file's metadata, carrying its `metadata`,
+- `thing_file.remove` for removing a thing file,
+- `group_file.create` for uploading a group file, carrying its `metadata`,
+- `group_file.update` for updating a group file's metadata, carrying its `metadata`,
+- `group_file.remove` for removing a group file.
+
+### OTA Service
+
+For every operation that changes state, the `ota` service publishes an event to the Redis Stream called `mainflux.ota`.
+Every event carries the OTA update `id` and belongs to the update's org and group.
+The `operation` field can have one of the following values:
+
+- `ota_update.create` for creating an OTA update, carrying its `file_name`, `version` and target `thing_ids` (comma-separated),
+- `ota_update.retry_failed` for sending the update again to the things where it failed, carrying their `thing_ids`,
+- `ota_update.remove` for removing an OTA update.
