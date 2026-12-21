@@ -1,6 +1,6 @@
 # Rules
 
-The Rules service provides a **rule engine** for condition matching on incoming device messages — by threshold comparison, or by running a Lua script and using its result.
+The Rules service provides a **rule engine** for condition matching on incoming device messages — by threshold comparison, by checking the message position against an area, or by running a Lua script and using its result.
 
 The engine is driven by the event stream: every message published by a thing is evaluated against all rules assigned to that thing. Rules are created within a group and then assigned to individual things. Scripts are also created within a group, and referenced by ID from a rule's script conditions.
 
@@ -17,7 +17,7 @@ A rule evaluates a set of conditions against an incoming payload. When condition
 | `name`        | Human-readable rule name                                                                                                                                         |
 | `description` | Optional free-form description                                                                                                                                   |
 | `input`       | What triggers evaluation — `type` (`message` or `alarm`), `thing_ids` (1–100 thing IDs, set on creation only), and an optional `config` (e.g. `subtopic` filter) |
-| `conditions`  | List of conditions to evaluate — `threshold` comparisons or `script` runs (see below)                                                                            |
+| `conditions`  | List of conditions to evaluate — `threshold`, `script` or `geofence` (see below)                                                                                 |
 | `operator`    | `AND` or `OR` — required when more than one condition is defined                                                                                                 |
 | `actions`     | List of actions to trigger when the conditions are met (see below)                                                                                               |
 
@@ -29,13 +29,36 @@ Each condition has a required `type`, which selects how it's evaluated.
 
 | Field        | Description                                                                                                                                                                            |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`       | `threshold` or `script`                                                                                                                                                                |
+| `type`       | `threshold`, `script` or `geofence`                                                                                                                                                    |
 | `field`      | Threshold only. The payload field name to evaluate. For SenML messages, this matches the `name` key. For JSON messages, dot-notation paths are supported (e.g. `sensors.temperature`). |
 | `comparator` | Threshold only. Comparison operator: `==`, `>=`, `<=`, `>`, `<`                                                                                                                        |
 | `threshold`  | Threshold only. Numeric value to compare against                                                                                                                                       |
 | `script_id`  | Script only. ID of the [script](#scripts) to run                                                                                                                                       |
+| `mode`       | Geofence only. `inside`, `outside`, `enter` or `exit`                                                                                                                                  |
+| `area`       | Geofence only. Polygon of 3 to 100 `{"lat", "lon"}` points (see [Geofence conditions](#geofence-conditions))                                                                           |
+
+#### Script conditions
 
 A `script` condition runs the referenced Lua script and uses its return value as the result: a strict `return true` counts as met, anything else — `return false`, no return, or a runtime error — counts as not met. The script's result is combined with any other conditions on the rule the same way a threshold result would be, under the rule's `operator`. Script conditions run with a **read-only** API (only `mfx.log` is available, since a condition must not have side effects), and are only supported on `message`-input rules, not `alarm`-input rules. The script's result, logs and runtime error are recorded in the [rule run](#rule-runs).
+
+#### Geofence conditions
+
+A `geofence` condition checks the position of each message record against the area. The position is read with the coordinate fields of the thing's profile (see [Coordinates](messaging.md#coordinates)). A position on an edge counts as inside, and a record without a position matches no mode.
+
+| Mode      | Matches                                                                              |
+| --------- | ------------------------------------------------------------------------------------ |
+| `inside`  | Every record inside the area                                                         |
+| `outside` | Every record outside the area                                                        |
+| `enter`   | A record inside the area when the previous position of the thing is outside the area |
+| `exit`    | A record outside the area when the previous position of the thing is inside the area |
+
+For `enter` and `exit`, the service stores the last position per rule and thing, in the order the messages arrive. The records of one message are compared by time. The first position only sets the starting point and matches neither mode. The stored positions are removed when the conditions or the input of the rule change.
+
+The last point of the area connects to the first. Edges must not cross or touch, except where neighbouring edges meet. A rule with a missing or invalid `mode` or `area` is rejected with `400 Bad Request`.
+
+An area crossing the 180th meridian is not rejected, but covers the opposite side of the world. Split it into two conditions, joined with `OR` for `inside` and with `AND` for `outside`. Splitting does not work for `enter` and `exit`, because moving between the two areas counts as a crossing.
+
+Geofence conditions are only supported on `message`-input rules, not `alarm`-input rules.
 
 ### Actions
 
@@ -95,6 +118,40 @@ curl -s -S -i -X POST \
         },
         "conditions": [
           {"type": "script", "script_id": "456e4567-e89b-12d3-a456-426614174abc"}
+        ],
+        "actions": [
+          {"type": "alarm", "level": 3}
+        ]
+      }
+    ]
+  }' \
+  http://localhost/svcrules/groups/<group_id>/rules
+```
+
+A rule with a geofence condition, which raises an alarm when the thing leaves the area:
+
+```bash
+curl -s -S -i -X POST \
+  -H "Authorization: Bearer <user_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "rules": [
+      {
+        "name": "Vehicle Left Depot",
+        "input": {
+          "type": "message",
+          "thing_ids": ["123e4567-e89b-12d3-a456-426614174000"]
+        },
+        "conditions": [
+          {
+            "type": "geofence",
+            "mode": "exit",
+            "area": [
+              {"lat": 45.25, "lon": 19.82},
+              {"lat": 45.27, "lon": 19.82},
+              {"lat": 45.27, "lon": 19.85}
+            ]
+          }
         ],
         "actions": [
           {"type": "alarm", "level": 3}
@@ -188,7 +245,7 @@ curl -s -S -i -X PATCH \
 
 ## Scripts
 
-A Lua script is a group-scoped resource, referenced by ID from a rule's [script conditions](#conditions) — it is not assigned to things directly, and only runs when a rule's condition invokes it.
+A Lua script is a group-scoped resource, referenced by ID from a rule's [script conditions](#script-conditions) — it is not assigned to things directly, and only runs when a rule's condition invokes it.
 
 | Field         | Description                           |
 | ------------- | ------------------------------------- |

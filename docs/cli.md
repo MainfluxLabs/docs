@@ -41,6 +41,7 @@ Flags:
       --agg-interval string   Aggregation interval (minute, hour, day, week, month, year)
       --agg-type string       Aggregation type (min, max, avg, count)
       --agg-value uint        Aggregation value (default 1)
+      --area lat,lon          Area point as lat,lon, repeated for each point (default [])
   -a, --auth-url string       Auth service URL (default "http://localhost/svcauth")
       --bool-value            SenML boolean value filter
   -c, --certs-url string      Certs service URL (default "http://localhost")
@@ -293,6 +294,8 @@ The mandatory columns of each CSV record are the following, in order:
 - Config - "transformer" - "time_format"
 - Config - "transformer" - "time_location"
 
+The coordinate fields of the `transformer` can only be set with the JSON file.
+
 Any remaining columns are interpreted as metadata key-value pairs. The values are interpreted and stored as JSON strings. See example below.
 
 Example:
@@ -428,6 +431,12 @@ mainfluxlabs-cli messages read json <user_token>
 ```
 
 Use `-s=<subtopic>` to filter by subtopic.
+
+Repeat `--area` once per polygon point to read only messages inside an area (see [Area filter](storage.md#area-filter)).
+
+```bash
+mainfluxlabs-cli messages read json --area=45.25,19.82 --area=45.27,19.82 --area=45.27,19.85 <user_token>
+```
 
 ### Back up and restore messages
 
