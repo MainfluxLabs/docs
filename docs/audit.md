@@ -2,6 +2,8 @@
 
 The Audit service consumes Redis Stream events published by every other Mainflux service, persists them to its own PostgreSQL database, and exposes a read-only HTTP API for querying the recorded audit trail. There is no manual event creation through the API — events are generated automatically whenever another service performs an action (e.g. creating a thing, updating an org).
 
+The service listens on port `8030` by default (`MF_AUDIT_HTTP_PORT`) and is exposed through nginx under `/svcaudit`.
+
 Each event contains the following fields:
 
 | Field         | Description                                                                                                                                                  |
