@@ -41,7 +41,7 @@ Flags:
       --agg-interval string   Aggregation interval (minute, hour, day, week, month, year)
       --agg-type string       Aggregation type (min, max, avg, count)
       --agg-value uint        Aggregation value (default 1)
-      --area lat,lon          Area point as lat,lon, repeated for each point (default [])
+      --area lat,lon          Area point as lat,lon, repeated for each point
   -a, --auth-url string       Auth service URL (default "http://localhost/svcauth")
       --bool-value            SenML boolean value filter
   -c, --certs-url string      Certs service URL (default "http://localhost")
