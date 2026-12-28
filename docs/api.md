@@ -851,7 +851,7 @@ HTTP/1.1 201 Created
 
 ## Metrics
 
-The Auth service forwards metrics queries to Prometheus, which collects the request counts, request latencies and Go runtime metrics of every service. Prometheus itself is reachable only from inside the deployment network. Queries use [PromQL](https://prometheus.io/docs/prometheus/latest/querying/basics/), and the Prometheus response is returned unchanged, including its errors, such as `400 Bad Request` for a malformed query. If Prometheus cannot be reached, the request fails with `503 Service Unavailable`.
+The Auth service forwards metrics queries to Prometheus, which collects the request counts, request latencies and Go runtime metrics of every service. Prometheus itself is reachable only from inside the deployment network. Queries use [PromQL](https://prometheus.io/docs/prometheus/latest/querying/basics/), and the Prometheus response is returned unchanged, including its errors, such as `400 Bad Request` for a malformed query. The request fails with `503 Service Unavailable` if Prometheus cannot be reached, or if the query timed out or was aborted. The Auth service waits at most 30 seconds for Prometheus by default, set by `MF_AUTH_PROMETHEUS_TIMEOUT`, so a query whose `timeout` parameter is longer fails with `503 Service Unavailable` and `metrics store unavailable` once that limit is reached.
 
 ### Query Metrics
 
