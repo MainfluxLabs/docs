@@ -29,20 +29,22 @@ Authorization: Thing <thing_key>
 
 Each reader exposes the same API for both SenML and JSON formats:
 
-| Method   | Path               | Description                                |
-| -------- | ------------------ | ------------------------------------------ |
-| `GET`    | `/senml`           | List SenML messages                        |
-| `POST`   | `/senml/search`    | Search SenML messages (request body)       |
-| `GET`    | `/senml/export`    | Export SenML messages                      |
-| `DELETE` | `/senml`           | Delete all SenML messages (admin)          |
-| `DELETE` | `/senml/{thingId}` | Delete SenML messages for a specific thing |
-| `GET`    | `/json`            | List JSON messages                         |
-| `POST`   | `/json/search`     | Search JSON messages (request body)        |
-| `GET`    | `/json/export`     | Export JSON messages                       |
-| `DELETE` | `/json`            | Delete all JSON messages (admin)           |
-| `DELETE` | `/json/{thingId}`  | Delete JSON messages for a specific thing  |
-| `GET`    | `/backup`          | Export full message backup (admin)         |
-| `POST`   | `/restore`         | Restore messages from backup (admin)       |
+| Method   | Path                               | Description                                |
+| -------- | ---------------------------------- | ------------------------------------------ |
+| `GET`    | `/senml`                           | List SenML messages                        |
+| `POST`   | `/senml/search`                    | Search SenML messages (request body)       |
+| `GET`    | `/senml/export`                    | Export SenML messages                      |
+| `DELETE` | `/senml`                           | Delete all SenML messages (admin)          |
+| `DELETE` | `/senml/{thingId}`                 | Delete SenML messages for a specific thing |
+| `GET`    | `/json`                            | List JSON messages                         |
+| `POST`   | `/json/search`                     | Search JSON messages (request body)        |
+| `GET`    | `/json/export`                     | Export JSON messages                       |
+| `DELETE` | `/json`                            | Delete all JSON messages (admin)           |
+| `DELETE` | `/json/{thingId}`                  | Delete JSON messages for a specific thing  |
+| `GET`    | `/groups/{groupId}/messages/stats` | Count messages of group things             |
+| `GET`    | `/orgs/{orgId}/messages/stats`     | Count messages of organization things      |
+| `GET`    | `/backup`                          | Export full message backup (admin)         |
+| `POST`   | `/restore`                         | Restore messages from backup (admin)       |
 
 ### Query parameters
 
@@ -212,6 +214,63 @@ curl -s -S -X GET \
   -H "Authorization: Bearer <user_token>" \
   "http://localhost/reader/senml/export?thing_id=<thing_id>&convert=csv" \
   -o messages.csv
+```
+
+### Message stats
+
+Message stats count the SenML and JSON messages of the things in a group or an organization per time bucket, protocol and thing. Stats require a user token:
+
+- group stats require viewer access to the group;
+- organization stats count the things in the organization groups the user can view.
+
+| Parameter      | Description                                    | Required |
+| -------------- | ---------------------------------------------- | -------- |
+| `from`         | Start of time range (nanoseconds, inclusive)   | yes      |
+| `to`           | End of time range (nanoseconds, exclusive)     | yes      |
+| `agg_interval` | Bucket unit, same values as in aggregation     | yes      |
+| `agg_value`    | Number of interval units per bucket            | no       |
+
+`to` must be after `from`, and `agg_value` follows the aggregation limits. A range holds at most 1000 buckets of an interval up to `week`.
+
+Only messages within the range are counted. `senml` counts SenML records and `json` counts JSON messages. Only buckets, protocols and things with at least one message are listed.
+
+```bash
+curl -s -S -X GET \
+  -H "Authorization: Bearer <user_token>" \
+  "http://localhost/reader/groups/<group_id>/messages/stats?from=1715000000000000000&to=1715086400000000000&agg_interval=hour"
+```
+
+```bash
+curl -s -S -X GET \
+  -H "Authorization: Bearer <user_token>" \
+  "http://localhost/reader/orgs/<org_id>/messages/stats?from=1715000000000000000&to=1715086400000000000&agg_interval=hour"
+```
+
+**Response**
+
+```json
+{
+  "from": 1715000000000000000,
+  "to": 1715086400000000000,
+  "agg_interval": "hour",
+  "agg_value": 1,
+  "counts": [
+    {
+      "time": 1714996800000000000,
+      "protocol": "mqtt",
+      "thing_id": "513d02d2-16c1-4f23-98be-9e12f8fee898",
+      "senml": 12,
+      "json": 0
+    },
+    {
+      "time": 1715000400000000000,
+      "protocol": "http",
+      "thing_id": "513d02d2-16c1-4f23-98be-9e12f8fee898",
+      "senml": 0,
+      "json": 3
+    }
+  ]
+}
 ```
 
 ### Delete messages

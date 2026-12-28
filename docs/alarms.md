@@ -71,6 +71,31 @@ curl -s -S -i \
   "https://localhost/alarms/<alarm_id>"
 ```
 
+## Alarm stats
+
+Alarm stats count the alarms of a group or an organization per level and status. Group stats require viewer access to the group, and organization stats count the alarms of the organization groups the user can view. Combinations without alarms are left out, and counts are ordered by level and status.
+
+```bash
+# Alarm stats for a group
+curl -s -S -i \
+  -H "Authorization: Bearer <user_token>" \
+  "https://localhost/svcalarms/groups/<group_id>/alarms/stats"
+
+# Alarm stats for an organization
+curl -s -S -i \
+  -H "Authorization: Bearer <user_token>" \
+  "https://localhost/svcalarms/orgs/<org_id>/alarms/stats"
+```
+
+```json
+{
+  "counts": [
+    { "level": 1, "status": "active", "count": 12 },
+    { "level": 4, "status": "noted", "count": 3 }
+  ]
+}
+```
+
 ## Updating alarm status
 
 The status of an alarm can be set to `noted` or `cleared`.
