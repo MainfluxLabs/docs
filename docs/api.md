@@ -849,6 +849,48 @@ Response:
 HTTP/1.1 201 Created
 ```
 
+## Metrics
+
+The Auth service forwards metrics queries to Prometheus, which collects the request counts, request latencies and Go runtime metrics of every service. Prometheus accepts only requests carrying the basic-auth credential held by the Auth service, so other services on the deployment network cannot read it. Queries use [PromQL](https://prometheus.io/docs/prometheus/latest/querying/basics/), and the Prometheus response is returned unchanged, including its errors, such as `400 Bad Request` for a malformed query. The request fails with `503 Service Unavailable` if Prometheus cannot be reached, or if the query timed out or was aborted. The Auth service waits at most 30 seconds for Prometheus by default, set by `MF_AUTH_PROMETHEUS_TIMEOUT`, so a query whose `timeout` parameter is longer fails with `503 Service Unavailable` and `metrics store unavailable` once that limit is reached.
+
+### Query Metrics
+
+Evaluate a query at a single point in time. Requires platform admin or owner privileges. Optional `time` is an RFC 3339 or Unix timestamp and defaults to now.
+
+> Must-have: `user_token` and `query`
+
+```bash
+curl -s -S -i -G -H "Authorization: Bearer <user_token>" http://localhost/metrics/query --data-urlencode 'query=up{job="auth"}'
+```
+
+Response:
+
+```bash
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"up","instance":"auth:9301","job":"auth"},"value":[1798450296.941,"1"]}]}}
+```
+
+### Query Metrics Range
+
+Evaluate a query over a range of time. Requires platform admin or owner privileges. `start` and `end` are RFC 3339 or Unix timestamps, and `step` is a duration such as `60s` or a number of seconds.
+
+> Must-have: `user_token`, `query`, `start`, `end` and `step`
+
+```bash
+curl -s -S -i -G -H "Authorization: Bearer <user_token>" http://localhost/metrics/query_range --data-urlencode 'query=up{job="auth"}' --data-urlencode 'start=1798450176' --data-urlencode 'end=1798450296' --data-urlencode 'step=60'
+```
+
+Response:
+
+```bash
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"status":"success","data":{"resultType":"matrix","result":[{"metric":{"__name__":"up","instance":"auth:9301","job":"auth"},"values":[[1798450176,"1"],[1798450236,"1"],[1798450296,"1"]]}]}}
+```
+
 ## Groups
 
 ### Create Group
