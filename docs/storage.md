@@ -46,16 +46,17 @@ Each reader exposes the same API for both SenML and JSON formats:
 
 ### Query parameters
 
-| Parameter  | Description                                     | Default |
-| ---------- | ----------------------------------------------- | ------- |
-| `offset`   | Number of messages to skip                      | 0       |
-| `limit`    | Maximum number of messages to return (max 1000) | 10      |
-| `subtopic` | Filter by subtopic                              |         |
-| `thing_id` | Filter by thing ID                              |         |
-| `protocol` | Filter by protocol                              |         |
-| `from`     | Start of time range (nanoseconds)               |         |
-| `to`       | End of time range (nanoseconds)                 |         |
-| `dir`      | Sort direction                                  | `desc`  |
+| Parameter  | Description                                                                           | Default |
+| ---------- | ------------------------------------------------------------------------------------- | ------- |
+| `offset`   | Number of messages to skip                                                            | 0       |
+| `limit`    | Maximum number of messages to return (max 1000)                                       | 10      |
+| `subtopic` | Filter by subtopic                                                                    |         |
+| `thing_id` | Filter by thing ID                                                                    |         |
+| `protocol` | Filter by protocol                                                                    |         |
+| `from`     | Start of time range (nanoseconds)                                                     |         |
+| `to`       | End of time range (nanoseconds)                                                       |         |
+| `area`     | Filter by position, repeated once per polygon point (see [Area filter](#area-filter)) |         |
+| `dir`      | Sort direction                                                                        | `desc`  |
 
 SenML-only parameters: `name`, `v`, `vb`, `vs`, `vd`, `comparator` (`eq`, `lt`, `le`, `gt`, `ge`).
 
@@ -69,6 +70,42 @@ Export-only parameters:
 | ------------- | ----------------------------------- | ------------- | ------------------- |
 | `convert`     | Output format                       | `json`, `csv` | `json`              |
 | `time_format` | Timestamp format in exported output | `rfc3339`     | nanoseconds (int64) |
+
+### Area filter
+
+Messages stored with a position (see [Coordinates](messaging.md#coordinates)) have `lat` and `lon` fields. The area filter returns only messages whose position is inside a polygon or on its edge. Messages without a position are excluded.
+
+The polygon is given by the `area` query parameter, written as `lat,lon` and repeated once per point, in order. The last point connects to the first:
+
+```bash
+curl -s -S -X GET \
+  -H "Authorization: Bearer <user_token>" \
+  "http://localhost/reader/json?area=45.25,19.82&area=45.27,19.82&area=45.27,19.85"
+```
+
+In a search request, `area` is a list of points in the request body:
+
+```json
+"area": [
+  {"lat": 45.25, "lon": 19.82},
+  {"lat": 45.27, "lon": 19.82},
+  {"lat": 45.27, "lon": 19.85}
+]
+```
+
+An area has 3 to 100 points, with latitude from -90 to 90 and longitude from -180 to 180. Edges must not cross or touch, except where neighbouring edges meet. A request with an invalid area fails with `400 Bad Request`.
+
+An area crossing the 180th meridian is not rejected, but covers the opposite side of the world. Split it into two areas and send one request for each.
+
+The filter applies to list, search, export, aggregation and delete, for both SenML and JSON. Only the `first` and `last` aggregations return `lat` and `lon`. A delete request with `area` deletes only the messages inside the area.
+
+The newest position of a thing is the newest message inside an area that covers the whole world. Use `/senml` for SenML messages:
+
+```bash
+curl -s -S -X GET \
+  -H "Authorization: Bearer <user_token>" \
+  "http://localhost/reader/json?thing_id=<thing_id>&limit=1&area=-90,-180&area=-90,180&area=90,180&area=90,-180"
+```
 
 ### Aggregation
 
@@ -198,7 +235,7 @@ curl -s -S -X POST \
 
 ### Export messages
 
-Export returns all matching messages without pagination. Append `convert=csv` to download as CSV:
+Export returns all matching messages without pagination. Append `convert=csv` to download as CSV. Both formats include `lat` and `lon`, which are empty in CSV and omitted in JSON for messages without a position:
 
 ```bash
 # JSON format
