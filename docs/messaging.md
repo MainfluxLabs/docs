@@ -148,6 +148,8 @@ Use either `lat_field` and `lon_field`, or `lat_lon_field`. A profile with only 
 
 Coordinates are numbers or numeric strings. Latitude ranges from -90 to 90 and longitude from -180 to 180. Values after the longitude in a `lat_lon_field` string, such as altitude, are ignored. A message with missing, invalid or out-of-range coordinates is stored without a position.
 
+A thing can also have a `default_location` (see [Create Things with default location](api.md#create-things-with-default-location)). It is not added to messages, so area filters and geofence conditions do not use it.
+
 For JSON, the fields are dot-separated paths, like `data_field`. They are read from each message after `data_field` extraction and before `data_filters`, so the coordinate fields do not have to be listed in `data_filters`. For an array on the path, the first item is used.
 
 ```json
