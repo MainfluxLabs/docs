@@ -92,10 +92,12 @@ Time-based aggregation groups messages into time buckets and computes an aggrega
 | `second`      | 60   |
 | `minute`      | 60   |
 | `hour`        | 24   |
-| `day`         | 7    |
-| `week`        | 4    |
+| `day`         | 31   |
+| `week`        | 52   |
 | `month`       | 12   |
 | `year`        | 10   |
+
+Buckets of intervals up to `week` are aligned to the Unix epoch in UTC. Weeks start on Monday at 00:00 UTC.
 
 ### List messages
 
@@ -230,7 +232,7 @@ Message stats count the SenML and JSON messages of the things in a group or an o
 | `agg_interval` | Bucket unit, same values as in aggregation     | yes      |
 | `agg_value`    | Number of interval units per bucket            | no       |
 
-`to` must be after `from`, and `agg_value` follows the aggregation limits. A range holds at most 1000 buckets of an interval up to `week`.
+`to` must be after `from`, and `agg_value` follows the aggregation limits. Buckets are aligned as in [aggregation](#aggregation). A range holds at most 1000 buckets of an interval up to `week`.
 
 Only messages within the range are counted. `senml` counts SenML records and `json` counts JSON messages. Only buckets, protocols and things with at least one message are listed.
 
