@@ -1748,6 +1748,54 @@ Access-Control-Expose-Headers: Location
 {"total":3,"offset":0,"limit":10,"things":[{"id":"64140f0b-6448-41cf-967e-1bbcc703c332","group_id":"550e8400-e29b-41d4-a716-446655440000","profile_id":"a9bf9e57-1685-4c89-bafb-ff5af830be8b","name":"thing_name","key":"659aa6ca-1781-4a69-9a20-689ddb235506","metadata":{"key":"val"}},{"id":"4328f3e4-4c67-40b3-9491-0ab782c48d50","group_id":"550e8400-e29b-41d4-a716-446655440000","profile_id":"a9bf9e57-1685-4c89-bafb-ff5af830be8b","name":"thing_name_1","key":"828c6985-c2d6-419e-a124-ba99147b9920"},{"id":"38aa33fe-39e5-4ee3-97ba-4227cfac63f6","group_id":"550e8400-e29b-41d4-a716-446655440000","profile_id":"a9bf9e57-1685-4c89-bafb-ff5af830be8b","name":"thing_name_2","key":"f73e7342-06c1-499a-9584-35de495aa338"}]}
 ```
 
+### View Thing Stats by Group
+
+Count the things of a group per type and profile. Counts are ordered by type, profile name and profile ID.
+
+> Must-have: `user_token`, `group_id`
+
+```bash
+curl -s -S -i -X GET -H "Authorization: Bearer <user_token>" http://localhost/groups/<group_id>/things/stats
+```
+
+Response:
+
+```bash
+HTTP/1.1 200 OK
+Server: nginx/1.16.0
+Date: Wed, 23 Dec 2026 13:01:03 GMT
+Content-Type: application/json
+Content-Length: 226
+Connection: keep-alive
+Access-Control-Expose-Headers: Location
+
+{"counts":[{"type":"gateway","profile_id":"3d5e1f2a-6b7c-4d8e-9f0a-1b2c3d4e5f60","profile_name":"Edge","count":4},{"type":"sensor","profile_id":"7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d","profile_name":"Temperature","count":120}]}
+```
+
+### View Thing Stats by Org
+
+Count the things per type and profile of the organization groups the user can view. Counts are ordered by type, profile name and profile ID.
+
+> Must-have: `user_token`, `org_id`
+
+```bash
+curl -s -S -i -X GET -H "Authorization: Bearer <user_token>" http://localhost/svcthings/orgs/<org_id>/things/stats
+```
+
+Response:
+
+```bash
+HTTP/1.1 200 OK
+Server: nginx/1.16.0
+Date: Wed, 23 Dec 2026 13:01:03 GMT
+Content-Type: application/json
+Content-Length: 226
+Connection: keep-alive
+Access-Control-Expose-Headers: Location
+
+{"counts":[{"type":"gateway","profile_id":"3d5e1f2a-6b7c-4d8e-9f0a-1b2c3d4e5f60","profile_name":"Edge","count":4},{"type":"sensor","profile_id":"7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d","profile_name":"Temperature","count":120}]}
+```
+
 ### Update Thing
 
 Updates a thing's name, type, key, or metadata. To reassign a thing to a different profile or group, use the [Update Thing Group and Profile](#update-thing-group-and-profile) endpoint instead.
