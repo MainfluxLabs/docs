@@ -322,10 +322,28 @@ mainfluxlabs-cli things create '{"name":"<thing_name>","type":"device"}' <profil
 mainfluxlabs-cli things create '{"name":"<thing_name>","type":"device","metadata":{"key1":"value1"}}' <profile_id> <user_token>
 ```
 
+### Create Thing with default location
+
+```bash
+mainfluxlabs-cli things create '{"name":"<thing_name>","type":"sensor","default_location":{"lat":45.2671,"lon":19.8335}}' <profile_id> <user_token>
+```
+
 ### Update Thing
 
 ```bash
-mainfluxlabs-cli things update '{"name":"<new_name>","profile_id":"<profile_id>"}' <thing_id> <user_token>
+mainfluxlabs-cli things update '{"name":"<new_name>","type":"device","key":"<thing_key>"}' <thing_id> <user_token>
+```
+
+### Update Thing default location
+
+```bash
+mainfluxlabs-cli things update '{"name":"<thing_name>","type":"sensor","key":"<thing_key>","default_location":{"lat":45.25,"lon":19.82}}' <thing_id> <user_token>
+```
+
+### Remove Thing default location
+
+```bash
+mainfluxlabs-cli things update '{"name":"<thing_name>","type":"sensor","key":"<thing_key>","default_location":{}}' <thing_id> <user_token>
 ```
 
 ### Remove Thing

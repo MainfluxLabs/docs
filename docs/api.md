@@ -1601,6 +1601,31 @@ curl -s -S -i -X POST -H "Content-Type: application/json" \
   -d '{"key":"<external_key>","type":"external"}'
 ```
 
+### Create Things with default location
+
+A `default_location` is an optional default position of a thing, for example a fixed sensor without GPS. It has a `lat` from -90 to 90 and a `lon` from -180 to 180, which must be set together. A create or update request with an invalid default location fails with `400 Bad Request`.
+
+The default location belongs to the thing and is not stored with its messages (see [Coordinates](messaging.md#coordinates)).
+
+> Must-have: `user_token`, `profile_id`, `name`, `type`, `default_location`
+
+```bash
+curl -s -S -i -X POST -H "Content-Type: application/json" -H "Authorization: Bearer <user_token>" \
+  http://localhost/profiles/<profile_id>/things \
+  -d '[{"name":"<thing_name>","type":"sensor","default_location":{"lat":45.2671,"lon":19.8335}}]'
+```
+
+Response:
+
+```bash
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{"things":[{"id":"4328f3e4-4c67-40b3-9491-0ab782c48d50","group_id":"c9bf9e57-1685-4c89-bafb-ff5af830be8a","profile_id":"a9bf9e57-1685-4c89-bafb-ff5af830be8b","name":"thing_name","type":"sensor","key":"828c6985-c2d6-419e-a124-ba99147b9920","default_location":{"lat":45.2671,"lon":19.8335}}]}
+```
+
+To change or remove it, see [Update Thing](#update-thing).
+
 ### View Thing
 
 View a thing by ID.
@@ -1750,7 +1775,7 @@ Access-Control-Expose-Headers: Location
 
 ### Update Thing
 
-Updates a thing's name, type, key, or metadata. To reassign a thing to a different profile or group, use the [Update Thing Group and Profile](#update-thing-group-and-profile) endpoint instead.
+Updates a thing's name, type, key, default location, or metadata. To reassign a thing to a different profile or group, use the [Update Thing Group and Profile](#update-thing-group-and-profile) endpoint instead.
 
 > Must-have: `user_token`, `thing_id`, `name`, `key`, `type`
 
@@ -1768,6 +1793,18 @@ Content-Type: application/json
 Content-Length: 0
 Connection: keep-alive
 Access-Control-Expose-Headers: Location
+```
+
+The `default_location` field is optional:
+
+| Value                              | Result                                  |
+| ---------------------------------- | --------------------------------------- |
+| Omitted or `null`                  | The stored default location is kept     |
+| `{"lat": 45.2671, "lon": 19.8335}` | The stored default location is replaced |
+| `{}`                               | The stored default location is removed  |
+
+```bash
+curl -s -S -i -X PUT -H "Content-Type: application/json" -H "Authorization: Bearer <user_token>" http://localhost/things/<thing_id> -d '{"name":"<thing_name>","key":"<thing_key>","type":"sensor","default_location":{}}'
 ```
 
 ### Update Thing Group and Profile
