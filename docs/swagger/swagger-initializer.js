@@ -9,6 +9,7 @@ window.onload = function() {
         { url: "https://raw.githubusercontent.com/MainfluxLabs/mainflux/refs/heads/master/api/openapi/alarms.yml", name: "alarms service" },
         { url: "https://raw.githubusercontent.com/MainfluxLabs/mainflux/refs/heads/master/api/openapi/audit.yml", name: "audit service" },
         { url: "https://raw.githubusercontent.com/MainfluxLabs/mainflux/refs/heads/master/api/openapi/certs.yml", name: "certs service" },
+        { url: "https://raw.githubusercontent.com/MainfluxLabs/mainflux/refs/heads/master/api/openapi/commands.yml", name: "commands service" },
         { url: "https://raw.githubusercontent.com/MainfluxLabs/mainflux/refs/heads/master/api/openapi/converters.yml", name: "converters service" },
         { url: "https://raw.githubusercontent.com/MainfluxLabs/mainflux/refs/heads/master/api/openapi/downlinks.yml", name: "downlinks service" },
         { url: "https://raw.githubusercontent.com/MainfluxLabs/mainflux/refs/heads/master/api/openapi/filestore.yml", name: "filestore service" },

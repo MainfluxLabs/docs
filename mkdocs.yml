@@ -36,6 +36,7 @@ nav:
   - Python Scripts: pyscripts.md
   - Alarms: alarms.md
   - Shadows: shadows.md
+  - Commands: commands.md
   - Converters: converters.md
   - Filestore: filestore.md
   - UIConfigs: uiconfigs.md
