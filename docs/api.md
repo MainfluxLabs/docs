@@ -1603,7 +1603,7 @@ curl -s -S -i -X POST -H "Content-Type: application/json" \
 
 ### Create Things with default location
 
-A `default_location` is an optional position of a thing that does not send coordinates, such as a fixed sensor without GPS. It has a `lat` from -90 to 90 and a `lon` from -180 to 180, which must be set together.
+A `default_location` is an optional default position of a thing, for example a fixed sensor without GPS. It has a `lat` from -90 to 90 and a `lon` from -180 to 180, which must be set together. A create or update request with an invalid default location fails with `400 Bad Request`.
 
 The default location belongs to the thing and is not stored with its messages (see [Coordinates](messaging.md#coordinates)).
 
